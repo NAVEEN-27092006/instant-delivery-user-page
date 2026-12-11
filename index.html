@@ -1,0 +1,1529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuickDash — 10-Minute Grocery &amp; Essentials</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col antialiased">
+
+  <!-- Sticky Top Navigation -->
+  <header class="bg-white/95 backdrop-blur border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand -->
+      <button type="button" onclick="switchView('shop')" class="flex items-center gap-2.5 text-left focus:outline-none">
+        <span class="bg-emerald-600 text-white font-extrabold px-2.5 py-1.5 rounded-lg text-sm tracking-tight shadow-sm">QD</span>
+        <div>
+          <h1 class="font-bold text-lg leading-tight text-slate-900">QuickDash</h1>
+          <p class="text-[11px] text-slate-500">10-Minute Instant Delivery</p>
+        </div>
+      </button>
+
+      <!-- Delivery Address Selector -->
+      <button
+        id="addressBtn"
+        type="button"
+        onclick="openProfileModal()"
+        class="flex items-center gap-2 text-left border border-slate-200 rounded-xl px-3 py-1.5 bg-slate-50 hover:bg-slate-100 transition max-w-xs sm:max-w-sm"
+      >
+        <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s-6-5.373-6-10a6 6 0 1112 0c0 4.627-6 10-6 10z" />
+          <circle cx="12" cy="11" r="2.2" />
+        </svg>
+        <div class="min-w-0">
+          <div class="text-[10px] font-bold text-emerald-700 uppercase tracking-wide">Deliver To</div>
+          <div id="headerAddressText" class="text-xs text-slate-700 truncate">Login to set delivery address</div>
+        </div>
+      </button>
+
+      <!-- Navigation Actions -->
+      <div class="flex items-center gap-2">
+        <button
+          id="navShopBtn"
+          type="button"
+          onclick="switchView('shop')"
+          class="px-3 py-1.5 rounded-lg text-sm font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 transition"
+        >
+          Shop
+        </button>
+        <button
+          id="navOrdersBtn"
+          type="button"
+          onclick="switchView('orders')"
+          class="px-3 py-1.5 rounded-lg text-sm font-medium bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition flex items-center gap-1.5"
+        >
+          <span>My Orders</span>
+          <span id="activeOrdersPill" class="hidden text-[10px] font-bold bg-emerald-600 text-white px-1.5 py-0.5 rounded-full">0</span>
+        </button>
+        <button
+          type="button"
+          onclick="toggleCartDrawer(true)"
+          class="px-3.5 py-1.5 rounded-lg text-sm font-semibold bg-slate-900 text-white hover:bg-slate-800 transition flex items-center gap-1.5 shadow-sm"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-1.5 6h13M10 21a1 1 0 100-2 1 1 0 000 2zm7 0a1 1 0 100-2 1 1 0 000 2z" />
+          </svg>
+          <span>Cart (<span id="cartCountBadge">0</span>)</span>
+        </button>
+        <button
+          id="authBtn"
+          type="button"
+          onclick="openLoginModal()"
+          class="px-3 py-1.5 rounded-lg text-sm font-medium border border-slate-300 bg-white hover:bg-slate-50 transition"
+        >
+          Login
+        </button>
+        <button
+          id="logoutBtn"
+          type="button"
+          onclick="logout()"
+          class="hidden px-3 py-1.5 rounded-lg text-sm font-medium border border-red-200 text-red-700 bg-red-50 hover:bg-red-100 transition"
+        >
+          Logout
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Notification -->
+  <div id="toastBox" class="hidden fixed bottom-5 right-5 z-50 max-w-sm w-full px-4 sm:px-0 pointer-events-none">
+    <div id="toastInner" class="px-4 py-3 rounded-xl text-sm font-medium border shadow-lg pointer-events-auto"></div>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl mx-auto w-full px-4 py-5 flex-1">
+
+    <!-- SHOP VIEW -->
+    <section id="shopView">
+      <!-- Search + Delivery Config Banner -->
+      <div class="bg-white border border-slate-200 rounded-xl p-3.5 mb-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+        <div class="flex-1 min-w-[240px] relative">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="8" />
+            <path stroke-linecap="round" d="M21 21l-4.35-4.35" />
+          </svg>
+          <input
+            id="searchInput"
+            type="text"
+            placeholder="Search fresh vegetables, milk, snacks, SKU..."
+            class="w-full border border-slate-300 rounded-lg pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
+            oninput="renderProducts()"
+          />
+        </div>
+        <div class="flex items-center gap-2">
+          <div id="deliveryBanner" class="text-xs font-medium bg-emerald-50 border border-emerald-200 text-emerald-800 px-3 py-2 rounded-lg">
+            Loading delivery rates...
+          </div>
+          <button
+            type="button"
+            onclick="refreshCatalogAndConfig()"
+            class="px-3 py-2 rounded-lg text-xs font-medium border border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
+            title="Refresh live stock"
+          >
+            Refresh Stock
+          </button>
+        </div>
+      </div>
+
+      <!-- Category Filter Pills -->
+      <div id="categoryBar" class="flex flex-wrap gap-2 mb-5"></div>
+
+      <!-- Loading / Error State -->
+      <div id="catalogStatus" class="hidden text-center py-12 bg-white border border-slate-200 rounded-xl text-sm text-slate-500 mb-4"></div>
+
+      <!-- Product Grid -->
+      <div id="productGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"></div>
+      <div id="emptyProductsMsg" class="hidden text-center py-12 text-slate-500 text-sm bg-white border border-slate-200 rounded-xl">
+        No products match your search or category filter.
+      </div>
+    </section>
+
+    <!-- ORDERS VIEW -->
+    <section id="ordersView" class="hidden">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-xl font-bold text-slate-900">My Orders &amp; Live Tracking</h2>
+          <p id="ordersPollStatus" class="text-xs text-slate-500">
+            Status updates automatically every 5 seconds while active orders exist.
+          </p>
+        </div>
+        <button
+          type="button"
+          onclick="loadOrders(true)"
+          class="px-3 py-1.5 rounded-lg text-sm font-medium border border-slate-300 bg-white hover:bg-slate-50"
+        >
+          Refresh Orders
+        </button>
+      </div>
+      <div id="ordersList" class="space-y-4"></div>
+    </section>
+
+  </main>
+
+  <!-- PRODUCT DETAIL MODAL (Packaged vs. Fresh) -->
+  <div id="productDetailModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onclick="if (event.target === this) closeProductDetailModal()">
+    <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-lg overflow-hidden shadow-xl">
+      <div class="relative bg-slate-100 h-56 flex items-center justify-center">
+        <img id="detailImg" src="" alt="" class="h-full w-full object-cover" />
+        <button
+          type="button"
+          onclick="closeProductDetailModal()"
+          class="absolute top-3 right-3 bg-white/90 hover:bg-white text-slate-700 text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-slate-200 shadow-sm"
+        >
+          Close
+        </button>
+        <span id="detailStockBadge" class="hidden absolute top-3 left-3 text-xs font-semibold px-2.5 py-1 rounded-lg"></span>
+      </div>
+      <div class="p-5 space-y-3">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2 text-xs text-slate-500">
+              <span id="detailCategory"></span>
+              <span>•</span>
+              <span id="detailTypeBadge" class="font-semibold text-emerald-700"></span>
+              <span>•</span>
+              <span id="detailSku" class="font-mono text-[11px]"></span>
+            </div>
+            <h3 id="detailName" class="text-lg font-bold text-slate-900 mt-1"></h3>
+          </div>
+          <div id="detailPrice" class="text-xl font-extrabold text-slate-900 shrink-0"></div>
+        </div>
+
+        <p id="detailDescription" class="text-sm text-slate-600"></p>
+
+        <!-- Packaged vs Fresh Specifications -->
+        <div id="detailMetaBox" class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1.5"></div>
+
+        <div class="pt-2 flex items-center justify-between gap-3 border-t border-slate-100">
+          <div id="detailLiveStockText" class="text-xs text-slate-500"></div>
+          <div id="detailActionArea"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CART & CHECKOUT DRAWER -->
+  <div id="cartDrawer" class="hidden fixed inset-0 z-40 flex justify-end bg-black/45" onclick="if (event.target === this) toggleCartDrawer(false)">
+    <div class="bg-white w-full max-w-md h-full flex flex-col border-l border-slate-200 shadow-2xl">
+      <div class="px-4 py-3.5 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-base text-slate-900">Your Cart &amp; Checkout</h3>
+          <p id="cartAddressPreview" class="text-[11px] text-slate-500 truncate max-w-[260px]"></p>
+        </div>
+        <button type="button" onclick="toggleCartDrawer(false)" class="text-xs font-medium text-slate-600 hover:text-slate-900 px-2.5 py-1 border border-slate-200 rounded-lg">
+          Close
+        </button>
+      </div>
+
+      <!-- 409 Stock Conflict Banner -->
+      <div id="checkoutConflictBanner" class="hidden mx-4 mt-3 bg-red-50 border border-red-200 text-red-800 rounded-xl p-3 text-xs space-y-1">
+        <div class="font-bold">Stock Conflict Detected</div>
+        <div id="checkoutConflictMsg"></div>
+      </div>
+
+      <div id="cartItemsContainer" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
+
+      <div class="border-t border-slate-200 p-4 bg-slate-50 space-y-3">
+        <!-- Itemized Bill Summary -->
+        <div class="bg-white border border-slate-200 rounded-xl p-3 text-sm space-y-1.5">
+          <div class="font-semibold text-[11px] uppercase tracking-wide text-slate-500">Itemized Bill Summary</div>
+          <div id="billItemsMini" class="text-xs text-slate-600 space-y-1 max-h-28 overflow-y-auto border-b border-slate-100 pb-2"></div>
+          <div class="flex justify-between pt-1 text-xs">
+            <span class="text-slate-600">Items Subtotal</span>
+            <span id="billSubtotal" class="font-semibold text-slate-900">₹0.00</span>
+          </div>
+          <div class="flex justify-between text-xs">
+            <span class="text-slate-600">Delivery Fee</span>
+            <span id="billDeliveryFee" class="font-semibold text-slate-900">₹0.00</span>
+          </div>
+          <div id="freeDeliveryHint" class="text-xs text-emerald-700 font-medium"></div>
+          <div class="flex justify-between border-t border-slate-200 pt-2 font-bold text-base text-slate-900">
+            <span>Grand Total</span>
+            <span id="billGrandTotal">₹0.00</span>
+          </div>
+        </div>
+
+        <!-- Payment Mode Toggle -->
+        <div>
+          <label class="block text-[11px] font-semibold uppercase tracking-wide text-slate-600 mb-1.5">Payment Mode</label>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="flex items-center gap-2 border border-slate-300 bg-white rounded-lg px-3 py-2 text-sm cursor-pointer hover:border-emerald-500">
+              <input type="radio" name="paymentMethod" value="UPI" checked class="accent-emerald-600" />
+              <span class="font-medium">UPI</span>
+            </label>
+            <label class="flex items-center gap-2 border border-slate-300 bg-white rounded-lg px-3 py-2 text-sm cursor-pointer hover:border-emerald-500">
+              <input type="radio" name="paymentMethod" value="COD" class="accent-emerald-600" />
+              <span class="font-medium">COD</span>
+            </label>
+          </div>
+        </div>
+
+        <button
+          id="placeOrderBtn"
+          type="button"
+          onclick="placeOrder()"
+          class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm disabled:opacity-50 disabled:cursor-not-allowed transition"
+        >
+          Place Order
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PHONE + OTP LOGIN MODAL -->
+  <div id="loginModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onclick="if (event.target === this) closeLoginModal()">
+    <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-sm p-5 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-lg text-slate-900">Customer Login</h3>
+          <p class="text-xs text-slate-500">Quick sign-in with Phone + OTP</p>
+        </div>
+        <button type="button" onclick="closeLoginModal()" class="text-xs text-slate-500 border border-slate-200 px-2.5 py-1 rounded-lg hover:bg-slate-50">
+          Close
+        </button>
+      </div>
+
+      <div id="loginStepPhone" class="space-y-3">
+        <div>
+          <label for="loginPhoneInput" class="block text-xs font-semibold text-slate-600 mb-1">Mobile Number</label>
+          <input
+            id="loginPhoneInput"
+            type="tel"
+            placeholder="Enter 10-digit phone number"
+            class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-600"
+          />
+        </div>
+        <button
+          id="sendOtpBtn"
+          type="button"
+          onclick="sendOtp()"
+          class="w-full py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition"
+        >
+          Send OTP
+        </button>
+      </div>
+
+      <div id="loginStepOtp" class="hidden space-y-3">
+        <div id="devOtpBanner" class="hidden text-xs bg-amber-50 border border-amber-200 text-amber-900 rounded-lg p-2.5"></div>
+        <div>
+          <label for="loginOtpInput" class="block text-xs font-semibold text-slate-600 mb-1">Enter OTP</label>
+          <input
+            id="loginOtpInput"
+            type="text"
+            inputmode="numeric"
+            maxlength="6"
+            placeholder="Enter 6-digit OTP"
+            class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm tracking-widest focus:outline-none focus:border-emerald-600"
+          />
+        </div>
+        <div class="flex gap-2">
+          <button type="button" onclick="resetLoginStep()" class="px-3 py-2 rounded-lg border border-slate-300 text-sm hover:bg-slate-50">
+            Back
+          </button>
+          <button
+            id="verifyOtpBtn"
+            type="button"
+            onclick="verifyOtp()"
+            class="flex-1 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition"
+          >
+            Verify &amp; Login
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FIRST-TIME PROFILE & DELIVERY ADDRESS MODAL -->
+  <div id="profileModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onclick="if (event.target === this) closeProfileModal()">
+    <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-md p-5 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-lg text-slate-900">Profile &amp; Delivery Address</h3>
+          <p class="text-xs text-slate-500">Use GPS current location or enter address manually</p>
+        </div>
+        <button type="button" onclick="closeProfileModal()" class="text-xs text-slate-500 border border-slate-200 px-2.5 py-1 rounded-lg hover:bg-slate-50">
+          Close
+        </button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label for="profileNameInput" class="block text-xs font-semibold text-slate-600 mb-1">Full Name *</label>
+          <input
+            id="profileNameInput"
+            type="text"
+            placeholder="Enter your full name"
+            class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-600"
+          />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label for="profileDoorInput" class="block text-xs font-semibold text-slate-600 mb-1">Door / Flat No.</label>
+            <input
+              id="profileDoorInput"
+              type="text"
+              placeholder="e.g. Flat 302"
+              class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-600"
+            />
+          </div>
+          <div>
+            <label for="profileLandmarkInput" class="block text-xs font-semibold text-slate-600 mb-1">Landmark</label>
+            <input
+              id="profileLandmarkInput"
+              type="text"
+              placeholder="e.g. Near Metro Gate"
+              class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-600"
+            />
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="profileAddressInput" class="text-xs font-semibold text-slate-600">Street, Area &amp; Pincode *</label>
+            <button
+              id="gpsBtn"
+              type="button"
+              onclick="detectGpsLocation()"
+              class="text-xs font-semibold text-emerald-700 hover:underline flex items-center gap-1"
+            >
+              <span>Use Current Location (GPS)</span>
+            </button>
+          </div>
+          <textarea
+            id="profileAddressInput"
+            rows="3"
+            placeholder="Enter full street, area, city, and pincode"
+            class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-600"
+          ></textarea>
+          <div id="gpsCoordsNote" class="text-[11px] text-slate-500 mt-1"></div>
+        </div>
+
+        <button
+          id="saveProfileBtn"
+          type="button"
+          onclick="saveProfile()"
+          class="w-full py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition"
+        >
+          Save Profile &amp; Address
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = "http://localhost:8000";
+
+    const TOKEN_STORAGE_KEY = "qd_customer_token";
+    const USER_STORAGE_KEY = "qd_customer_user";
+    const CART_STORAGE_KEY = "qd_customer_cart";
+
+    let token = localStorage.getItem(TOKEN_STORAGE_KEY) || "";
+    let customer = safeJsonParse(localStorage.getItem(USER_STORAGE_KEY), null);
+    let products = [];
+    let categories = ["All"];
+    let selectedCategory = "All";
+    let deliveryConfig = null;
+    let cart = safeJsonParse(localStorage.getItem(CART_STORAGE_KEY), {}); // { [productId]: quantity }
+    let detectedCoords = { lat: null, lng: null };
+    let ordersPollTimer = null;
+    let ordersPollingInFlight = false;
+    let currentView = "shop";
+    let activeDetailProductId = null;
+
+    function safeJsonParse(raw, fallback) {
+      if (!raw) return fallback;
+      try {
+        return JSON.parse(raw);
+      } catch {
+        return fallback;
+      }
+    }
+
+    function esc(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function resolveImageUrl(url) {
+      if (!url) return `${API_BASE}/static/categories/general.svg`;
+      if (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("data:")) return url;
+      return `${API_BASE}${url.startsWith("/") ? "" : "/"}${url}`;
+    }
+
+    function showToast(msg, type = "info") {
+      const box = document.getElementById("toastBox");
+      const inner = document.getElementById("toastInner");
+      const styles = {
+        info: "bg-blue-50 border-blue-200 text-blue-900",
+        success: "bg-emerald-50 border-emerald-200 text-emerald-900",
+        error: "bg-red-50 border-red-200 text-red-900",
+      };
+      inner.className = `px-4 py-3 rounded-xl text-sm font-medium border shadow-lg pointer-events-auto ${styles[type] || styles.info}`;
+      inner.textContent = msg;
+      box.classList.remove("hidden");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => box.classList.add("hidden"), 4500);
+    }
+
+    async function rawApiRequest(path, options = {}) {
+      const headers = { ...(options.headers || {}) };
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+      if (options.body && !(options.body instanceof FormData)) {
+        headers["Content-Type"] = "application/json";
+      }
+      const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+      const data = await res.json().catch(() => ({}));
+      return { res, data };
+    }
+
+    async function apiFetch(path, options = {}) {
+      const { res, data } = await rawApiRequest(path, options);
+      if (!res.ok) {
+        if (res.status === 401 && token) {
+          logout(false);
+        }
+        const err = new Error(data.detail || data.message || `Request failed (${res.status})`);
+        err.status = res.status;
+        err.data = data;
+        throw err;
+      }
+      return data;
+    }
+
+    // ---------- Auth & Profile State ----------
+    function syncAuthUi() {
+      const authBtn = document.getElementById("authBtn");
+      const logoutBtn = document.getElementById("logoutBtn");
+      const addrText = document.getElementById("headerAddressText");
+      const cartAddrPreview = document.getElementById("cartAddressPreview");
+
+      if (token && customer) {
+        authBtn.textContent = customer.name || customer.phone || "Account";
+        authBtn.onclick = openProfileModal;
+        logoutBtn.classList.remove("hidden");
+        const addr = customer.address || "Tap to set delivery address";
+        addrText.textContent = addr;
+        cartAddrPreview.textContent = customer.address ? `Delivering to: ${customer.address}` : "Delivery address not set";
+      } else {
+        authBtn.textContent = "Login";
+        authBtn.onclick = openLoginModal;
+        logoutBtn.classList.add("hidden");
+        addrText.textContent = "Login to set delivery address";
+        cartAddrPreview.textContent = "Login required to checkout";
+      }
+    }
+
+    function logout(showNotice = true) {
+      token = "";
+      customer = null;
+      localStorage.removeItem(TOKEN_STORAGE_KEY);
+      localStorage.removeItem(USER_STORAGE_KEY);
+      stopOrdersPolling();
+      document.getElementById("activeOrdersPill").classList.add("hidden");
+      syncAuthUi();
+      switchView("shop");
+      if (showNotice) showToast("Logged out successfully.", "info");
+    }
+
+    async function restoreSession() {
+      if (!token) return;
+      try {
+        const me = await apiFetch("/api/customer/me");
+        customer = {
+          id: me.id,
+          phone: me.phone,
+          name: me.name || "",
+          address: me.address || "",
+          latitude: me.latitude ?? null,
+          longitude: me.longitude ?? null,
+        };
+        localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(customer));
+        syncAuthUi();
+        if (!customer.name || !customer.address) {
+          openProfileModal();
+        }
+        await checkActiveOrdersBadge();
+      } catch (err) {
+        if (err.status && err.status !== 404) {
+          // 401 handled inside apiFetch
+        }
+      }
+    }
+
+    // ---------- Phone + OTP Login Modal ----------
+    function openLoginModal() {
+      document.getElementById("loginModal").classList.remove("hidden");
+    }
+
+    function closeLoginModal() {
+      document.getElementById("loginModal").classList.add("hidden");
+    }
+
+    function resetLoginStep() {
+      document.getElementById("loginStepPhone").classList.remove("hidden");
+      document.getElementById("loginStepOtp").classList.add("hidden");
+      document.getElementById("loginOtpInput").value = "";
+    }
+
+    async function sendOtp() {
+      const phone = document.getElementById("loginPhoneInput").value.trim();
+      if (!phone) {
+        showToast("Please enter your phone number.", "error");
+        return;
+      }
+
+      const btn = document.getElementById("sendOtpBtn");
+      btn.disabled = true;
+      btn.textContent = "Sending...";
+
+      try {
+        let { res, data } = await rawApiRequest("/api/customer/auth/send-otp", {
+          method: "POST",
+          body: JSON.stringify({ phone }),
+        });
+
+        // Compatibility fallback if backend uses /request-otp
+        if (res.status === 404) {
+          ({ res, data } = await rawApiRequest("/api/customer/auth/request-otp", {
+            method: "POST",
+            body: JSON.stringify({ phone }),
+          }));
+        }
+
+        if (!res.ok) {
+          throw new Error(data.detail || data.message || `Failed to send OTP (${res.status})`);
+        }
+
+        document.getElementById("loginStepPhone").classList.add("hidden");
+        document.getElementById("loginStepOtp").classList.remove("hidden");
+
+        const devBanner = document.getElementById("devOtpBanner");
+        if (data.dev_otp) {
+          devBanner.textContent = `Dev OTP: ${data.dev_otp}`;
+          devBanner.classList.remove("hidden");
+        } else {
+          devBanner.classList.add("hidden");
+        }
+        showToast(data.message || "OTP sent successfully.", "success");
+      } catch (err) {
+        showToast(err.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Send OTP";
+      }
+    }
+
+    async function verifyOtp() {
+      const phone = document.getElementById("loginPhoneInput").value.trim();
+      const otp = document.getElementById("loginOtpInput").value.trim();
+      if (!otp) {
+        showToast("Please enter the OTP.", "error");
+        return;
+      }
+
+      const btn = document.getElementById("verifyOtpBtn");
+      btn.disabled = true;
+      btn.textContent = "Verifying...";
+
+      try {
+        let { res, data } = await rawApiRequest("/api/customer/auth/verify-otp", {
+          method: "POST",
+          body: JSON.stringify({ phone, otp }),
+        });
+
+        // Compatibility fallback if backend schema validates `code` instead of `otp`
+        if (res.status === 422) {
+          ({ res, data } = await rawApiRequest("/api/customer/auth/verify-otp", {
+            method: "POST",
+            body: JSON.stringify({ phone, code: otp }),
+          }));
+        }
+
+        if (!res.ok) {
+          throw new Error(data.detail || data.message || `OTP verification failed (${res.status})`);
+        }
+
+        token = data.token || data.access_token || "";
+        customer = data.customer || data.user || { phone, name: "", address: "", latitude: null, longitude: null };
+        if (!token) {
+          throw new Error("Login succeeded but no JWT token was returned by the server.");
+        }
+
+        localStorage.setItem(TOKEN_STORAGE_KEY, token);
+        localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(customer));
+        syncAuthUi();
+        closeLoginModal();
+        resetLoginStep();
+
+        const needsProfile = Boolean(data.needs_profile) || !customer.name || !customer.address;
+        if (needsProfile) {
+          openProfileModal();
+          showToast("Complete your name & delivery address to start ordering.", "info");
+        } else {
+          showToast(`Welcome back, ${customer.name}!`, "success");
+        }
+        await checkActiveOrdersBadge();
+      } catch (err) {
+        showToast(err.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Verify & Login";
+      }
+    }
+
+    // ---------- First-time Profile & Delivery Address Modal ----------
+    function openProfileModal() {
+      if (!token) {
+        openLoginModal();
+        return;
+      }
+      document.getElementById("profileNameInput").value = customer?.name || "";
+      document.getElementById("profileDoorInput").value = "";
+      document.getElementById("profileLandmarkInput").value = "";
+      document.getElementById("profileAddressInput").value = customer?.address || "";
+      detectedCoords = {
+        lat: customer?.latitude ?? null,
+        lng: customer?.longitude ?? null,
+      };
+      document.getElementById("gpsCoordsNote").textContent =
+        detectedCoords.lat != null && detectedCoords.lng != null
+          ? `Saved coordinates: ${Number(detectedCoords.lat).toFixed(5)}, ${Number(detectedCoords.lng).toFixed(5)}`
+          : "";
+      document.getElementById("profileModal").classList.remove("hidden");
+    }
+
+    function closeProfileModal() {
+      document.getElementById("profileModal").classList.add("hidden");
+    }
+
+    function detectGpsLocation() {
+      if (!navigator.geolocation) {
+        showToast("Geolocation is not supported by your browser. Please enter your address manually.", "error");
+        return;
+      }
+
+      const note = document.getElementById("gpsCoordsNote");
+      const btn = document.getElementById("gpsBtn");
+      btn.disabled = true;
+      note.textContent = "Requesting browser GPS location...";
+
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+          detectedCoords = { lat, lng };
+          note.textContent = `GPS found (${lat.toFixed(5)}, ${lng.toFixed(5)}) — reverse geocoding via OpenStreetMap...`;
+
+          try {
+            const resp = await fetch(
+              `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`,
+              { headers: { Accept: "application/json" } }
+            );
+            const geo = await resp.json();
+            if (geo && geo.display_name) {
+              document.getElementById("profileAddressInput").value = geo.display_name;
+              note.textContent = `GPS locked: ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+            } else {
+              note.textContent = `GPS locked (${lat.toFixed(5)}, ${lng.toFixed(5)}). Please enter your street/area manually.`;
+            }
+          } catch {
+            if (!document.getElementById("profileAddressInput").value.trim()) {
+              document.getElementById("profileAddressInput").value = `Lat ${lat.toFixed(5)}, Lng ${lng.toFixed(5)}`;
+            }
+            note.textContent = `GPS locked (${lat.toFixed(5)}, ${lng.toFixed(5)}). Refine address manually if needed.`;
+          } finally {
+            btn.disabled = false;
+          }
+        },
+        (err) => {
+          btn.disabled = false;
+          note.textContent = "Location permission denied or unavailable. Enter address manually.";
+          showToast(`GPS error: ${err.message}`, "error");
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    }
+
+    async function saveProfile() {
+      const name = document.getElementById("profileNameInput").value.trim();
+      const door = document.getElementById("profileDoorInput").value.trim();
+      const landmark = document.getElementById("profileLandmarkInput").value.trim();
+      const streetAddr = document.getElementById("profileAddressInput").value.trim();
+
+      if (!name || !streetAddr) {
+        showToast("Please enter both your full name and delivery address.", "error");
+        return;
+      }
+
+      const fullAddressParts = [door, streetAddr, landmark ? `Landmark: ${landmark}` : ""].filter(Boolean);
+      const address = fullAddressParts.join(", ");
+
+      const btn = document.getElementById("saveProfileBtn");
+      btn.disabled = true;
+      btn.textContent = "Saving...";
+
+      try {
+        const updated = await apiFetch("/api/customer/profile", {
+          method: "PUT",
+          body: JSON.stringify({
+            name,
+            address,
+            latitude: detectedCoords.lat,
+            longitude: detectedCoords.lng,
+          }),
+        });
+        customer = updated;
+        localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(customer));
+        syncAuthUi();
+        closeProfileModal();
+        showToast("Profile and delivery address saved.", "success");
+      } catch (err) {
+        showToast(err.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Save Profile & Address";
+      }
+    }
+
+    // ---------- Catalog & Delivery Config ----------
+    function normalizeProduct(p) {
+      return {
+        ...p,
+        id: Number(p.id),
+        price: Number(p.price ?? 0),
+        stock: Number(p.stock ?? 0),
+        product_type: p.product_type || p.type || "Packaged",
+        image_url: p.image_url || p.image || "",
+        is_visible: p.is_visible !== false,
+      };
+    }
+
+    function normalizeDeliveryConfig(cfg) {
+      if (!cfg) return null;
+      return {
+        base_delivery_fee: Number(cfg.base_delivery_fee ?? cfg.delivery_fee ?? cfg.base_fee ?? 0),
+        free_delivery_threshold: Number(cfg.free_delivery_threshold ?? cfg.free_above ?? cfg.free_threshold ?? 0),
+      };
+    }
+
+    async function loadProducts() {
+      const statusBox = document.getElementById("catalogStatus");
+      statusBox.textContent = "Loading live product catalog...";
+      statusBox.classList.remove("hidden");
+
+      try {
+        let { res, data } = await rawApiRequest("/api/customer/products");
+
+        // Compatibility fallback if backend exposes /catalog
+        if (res.status === 404) {
+          ({ res, data } = await rawApiRequest("/api/customer/catalog"));
+        }
+
+        if (!res.ok) {
+          throw new Error(data.detail || `Failed to load catalog (${res.status})`);
+        }
+
+        const rawList = Array.isArray(data) ? data : data.items || data.products || [];
+        products = rawList.map(normalizeProduct).filter((p) => p.is_visible);
+
+        const derivedCategories = Array.from(new Set(products.map((p) => p.category).filter(Boolean))).sort((a, b) =>
+          a.localeCompare(b)
+        );
+        const serverCats = Array.isArray(data?.categories) && data.categories.length ? data.categories : derivedCategories;
+        categories = ["All", ...serverCats];
+        if (!categories.includes(selectedCategory)) selectedCategory = "All";
+
+        if (data?.delivery_settings && !deliveryConfig) {
+          deliveryConfig = normalizeDeliveryConfig(data.delivery_settings);
+          renderDeliveryBanner();
+        }
+
+        clampCartToLiveStock();
+        statusBox.classList.add("hidden");
+        renderCategories();
+        renderProducts();
+        renderCart();
+        if (activeDetailProductId !== null) openProductDetailModal(activeDetailProductId);
+      } catch (err) {
+        statusBox.textContent = `Unable to reach backend at ${API_BASE}: ${err.message}`;
+        statusBox.classList.remove("hidden");
+        showToast(err.message, "error");
+      }
+    }
+
+    async function loadDeliveryConfig() {
+      try {
+        let { res, data } = await rawApiRequest("/api/customer/delivery-config");
+        if (res.status === 404) {
+          ({ res, data } = await rawApiRequest("/api/customer/delivery-settings"));
+        }
+        if (!res.ok) {
+          throw new Error(data.detail || `Failed to load delivery config (${res.status})`);
+        }
+        deliveryConfig = normalizeDeliveryConfig(data);
+        renderDeliveryBanner();
+        renderCart();
+      } catch (err) {
+        document.getElementById("deliveryBanner").textContent = "Delivery fee unavailable";
+        showToast(err.message, "error");
+      }
+    }
+
+    async function refreshCatalogAndConfig() {
+      await Promise.all([loadProducts(), loadDeliveryConfig()]);
+    }
+
+    function renderDeliveryBanner() {
+      const banner = document.getElementById("deliveryBanner");
+      if (!deliveryConfig) {
+        banner.textContent = "Loading delivery rates...";
+        return;
+      }
+      if (deliveryConfig.free_delivery_threshold > 0) {
+        banner.textContent = `Free delivery on orders ≥ ₹${deliveryConfig.free_delivery_threshold.toFixed(0)} (else ₹${deliveryConfig.base_delivery_fee.toFixed(0)})`;
+      } else {
+        banner.textContent = `Delivery fee: ₹${deliveryConfig.base_delivery_fee.toFixed(0)}`;
+      }
+    }
+
+    function clampCartToLiveStock() {
+      let changed = false;
+      for (const pid of Object.keys(cart)) {
+        const prod = products.find((p) => String(p.id) === String(pid));
+        if (!prod || prod.stock <= 0) {
+          delete cart[pid];
+          changed = true;
+        } else if (cart[pid] > prod.stock) {
+          cart[pid] = prod.stock;
+          changed = true;
+        }
+      }
+      saveCartState();
+      if (changed) {
+        showToast("Cart quantities were adjusted to match live available stock.", "info");
+      }
+    }
+
+    function renderCategories() {
+      const bar = document.getElementById("categoryBar");
+      bar.innerHTML = categories
+        .map((cat) => {
+          const active = cat === selectedCategory;
+          return `<button
+            type="button"
+            data-category="${esc(cat)}"
+            onclick="selectCategory(this.dataset.category)"
+            class="px-3.5 py-1.5 rounded-full text-xs font-medium border transition ${
+              active
+                ? "bg-emerald-600 text-white border-emerald-600 shadow-sm"
+                : "bg-white text-slate-700 border-slate-200 hover:bg-slate-100"
+            }"
+          >${esc(cat)}</button>`;
+        })
+        .join("");
+    }
+
+    function selectCategory(cat) {
+      selectedCategory = cat;
+      renderCategories();
+      renderProducts();
+    }
+
+    function renderProducts() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const filtered = products
+        .filter((p) => {
+          if (selectedCategory !== "All" && p.category !== selectedCategory) return false;
+          if (!q) return true;
+          return (
+            (p.name || "").toLowerCase().includes(q) ||
+            (p.sku || "").toLowerCase().includes(q) ||
+            (p.description || "").toLowerCase().includes(q) ||
+            (p.category || "").toLowerCase().includes(q) ||
+            (p.product_type || "").toLowerCase().includes(q)
+          );
+        })
+        .sort((a, b) => {
+          const aOut = a.stock > 0 ? 0 : 1;
+          const bOut = b.stock > 0 ? 0 : 1;
+          if (aOut !== bOut) return aOut - bOut;
+          return (a.name || "").localeCompare(b.name || "");
+        });
+
+      const grid = document.getElementById("productGrid");
+      const empty = document.getElementById("emptyProductsMsg");
+
+      if (products.length > 0 && filtered.length === 0) {
+        grid.innerHTML = "";
+        empty.classList.remove("hidden");
+        return;
+      }
+      empty.classList.add("hidden");
+
+      grid.innerHTML = filtered
+        .map((p) => {
+          const outOfStock = p.stock <= 0;
+          const lowStock = p.stock >= 1 && p.stock <= 5;
+          const qtyInCart = cart[p.id] || 0;
+          const metaLine =
+            p.product_type === "Fresh"
+              ? p.shelf_life
+                ? `Fresh • ${esc(p.shelf_life)}`
+                : "Fresh Produce"
+              : p.ingredients
+              ? `Ingredients: ${esc(p.ingredients)}`
+              : "Packaged";
+
+          return `
+            <article class="bg-white border border-slate-200 rounded-xl p-3.5 flex flex-col justify-between shadow-sm hover:shadow-md transition ${
+              outOfStock ? "opacity-65" : ""
+            }">
+              <div class="cursor-pointer" onclick="openProductDetailModal(${p.id})">
+                <div class="relative mb-3 bg-slate-100 rounded-lg overflow-hidden h-36 flex items-center justify-center">
+                  <img
+                    src="${esc(resolveImageUrl(p.image_url))}"
+                    alt="${esc(p.name)}"
+                    class="h-full w-full object-cover"
+                    onerror="this.src='${API_BASE}/static/categories/general.svg'"
+                  />
+                  ${
+                    outOfStock
+                      ? `<span class="absolute top-2 left-2 bg-slate-900 text-white text-[11px] font-semibold px-2 py-0.5 rounded-md">Out of Stock</span>`
+                      : lowStock
+                      ? `<span class="absolute top-2 left-2 bg-amber-600 text-white text-[11px] font-semibold px-2 py-0.5 rounded-md shadow-sm">Only ${p.stock} left — Hurry!</span>`
+                      : ""
+                  }
+                </div>
+
+                <div class="text-[11px] text-slate-500 flex items-center justify-between gap-2">
+                  <span class="truncate">${esc(p.category || "Grocery")}</span>
+                  <span class="shrink-0 font-medium text-slate-600">${esc(p.unit)} • ${esc(p.product_type)}</span>
+                </div>
+
+                <h4 class="font-semibold text-sm text-slate-900 mt-1 leading-snug hover:text-emerald-700">${esc(p.name)}</h4>
+                ${p.description ? `<p class="text-xs text-slate-500 mt-1 line-clamp-2">${esc(p.description)}</p>` : ""}
+                <p class="text-[11px] text-slate-500 mt-1.5 line-clamp-1">${metaLine}</p>
+              </div>
+
+              <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+                <div class="font-bold text-base text-slate-900">
+                  ${p.price > 0 ? `₹${p.price.toFixed(2)}` : `<span class="text-xs text-slate-400">Price TBA</span>`}
+                </div>
+                ${
+                  outOfStock
+                    ? `<button type="button" disabled class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-200 text-slate-500 cursor-not-allowed">Out of Stock</button>`
+                    : qtyInCart > 0
+                    ? `<div class="flex items-center border border-emerald-600 rounded-lg overflow-hidden">
+                        <button type="button" onclick="updateCartQty(${p.id}, -1)" class="px-2.5 py-1 bg-emerald-50 text-emerald-800 font-bold text-sm hover:bg-emerald-100">-</button>
+                        <span class="px-2.5 py-1 text-xs font-bold">${qtyInCart}</span>
+                        <button type="button" onclick="updateCartQty(${p.id}, 1)" ${qtyInCart >= p.stock ? "disabled" : ""} class="px-2.5 py-1 bg-emerald-50 text-emerald-800 font-bold text-sm hover:bg-emerald-100 disabled:opacity-40">+</button>
+                      </div>`
+                    : `<button type="button" onclick="updateCartQty(${p.id}, 1)" ${p.price <= 0 ? "disabled" : ""} class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white disabled:bg-slate-200 disabled:text-slate-500 disabled:cursor-not-allowed transition">Add</button>`
+                }
+              </div>
+            </article>
+          `;
+        })
+        .join("");
+    }
+
+    // ---------- Product Detail Modal ----------
+    function openProductDetailModal(productId) {
+      const p = products.find((item) => item.id === productId);
+      if (!p) return;
+      activeDetailProductId = productId;
+
+      document.getElementById("detailImg").src = resolveImageUrl(p.image_url);
+      document.getElementById("detailImg").alt = p.name;
+      document.getElementById("detailImg").onerror = function () {
+        this.src = `${API_BASE}/static/categories/general.svg`;
+      };
+      document.getElementById("detailCategory").textContent = p.category || "Grocery";
+      document.getElementById("detailTypeBadge").textContent = p.product_type;
+      document.getElementById("detailSku").textContent = p.sku || "";
+      document.getElementById("detailName").textContent = p.name;
+      document.getElementById("detailPrice").textContent = p.price > 0 ? `₹${p.price.toFixed(2)}` : "Price TBA";
+      document.getElementById("detailDescription").textContent = p.description || "No description provided.";
+
+      const stockBadge = document.getElementById("detailStockBadge");
+      if (p.stock <= 0) {
+        stockBadge.textContent = "Out of Stock";
+        stockBadge.className = "absolute top-3 left-3 bg-slate-900 text-white text-xs font-semibold px-2.5 py-1 rounded-lg";
+      } else if (p.stock <= 5) {
+        stockBadge.textContent = `Only ${p.stock} left — Hurry!`;
+        stockBadge.className = "absolute top-3 left-3 bg-amber-600 text-white text-xs font-semibold px-2.5 py-1 rounded-lg";
+      } else {
+        stockBadge.className = "hidden";
+      }
+
+      const metaBox = document.getElementById("detailMetaBox");
+      if (p.product_type === "Fresh") {
+        metaBox.innerHTML = `
+          <div><span class="font-semibold text-slate-700">Pack Weight / Unit:</span> <span class="text-slate-600">${esc(p.unit)}</span></div>
+          <div><span class="font-semibold text-slate-700">Freshness / Shelf Life:</span> <span class="text-slate-600">${esc(p.shelf_life || "Farm fresh daily harvest")}</span></div>
+        `;
+      } else {
+        metaBox.innerHTML = `
+          <div><span class="font-semibold text-slate-700">Pack Size:</span> <span class="text-slate-600">${esc(p.unit)}</span></div>
+          <div><span class="font-semibold text-slate-700">Ingredients:</span> <span class="text-slate-600">${esc(p.ingredients || "See package label")}</span></div>
+          <div><span class="font-semibold text-slate-700">Expiry Date:</span> <span class="text-slate-600">${esc(p.expiry_date || "Printed on pack")}</span></div>
+        `;
+      }
+
+      document.getElementById("detailLiveStockText").textContent =
+        p.stock > 0 ? `${p.stock} units available in stock` : "Currently out of stock";
+
+      const actionArea = document.getElementById("detailActionArea");
+      const qtyInCart = cart[p.id] || 0;
+      if (p.stock <= 0) {
+        actionArea.innerHTML = `<button type="button" disabled class="px-4 py-2 rounded-lg text-xs font-semibold bg-slate-200 text-slate-500 cursor-not-allowed">Out of Stock</button>`;
+      } else if (qtyInCart > 0) {
+        actionArea.innerHTML = `
+          <div class="flex items-center border border-emerald-600 rounded-lg overflow-hidden">
+            <button type="button" onclick="updateCartQty(${p.id}, -1)" class="px-3 py-1.5 bg-emerald-50 text-emerald-800 font-bold text-sm hover:bg-emerald-100">-</button>
+            <span class="px-3 py-1.5 text-xs font-bold">${qtyInCart}</span>
+            <button type="button" onclick="updateCartQty(${p.id}, 1)" ${qtyInCart >= p.stock ? "disabled" : ""} class="px-3 py-1.5 bg-emerald-50 text-emerald-800 font-bold text-sm hover:bg-emerald-100 disabled:opacity-40">+</button>
+          </div>
+        `;
+      } else {
+        actionArea.innerHTML = `<button type="button" onclick="updateCartQty(${p.id}, 1)" ${p.price <= 0 ? "disabled" : ""} class="px-4 py-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white disabled:bg-slate-200 disabled:text-slate-500">Add to Cart</button>`;
+      }
+
+      document.getElementById("productDetailModal").classList.remove("hidden");
+    }
+
+    function closeProductDetailModal() {
+      activeDetailProductId = null;
+      document.getElementById("productDetailModal").classList.add("hidden");
+    }
+
+    // ---------- Cart Drawer & Bill Calculation ----------
+    function saveCartState() {
+      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
+      const totalQty = Object.values(cart).reduce((acc, q) => acc + Number(q || 0), 0);
+      document.getElementById("cartCountBadge").textContent = totalQty;
+    }
+
+    function updateCartQty(productId, delta) {
+      const p = products.find((item) => item.id === productId);
+      if (!p) return;
+
+      const current = cart[productId] || 0;
+      const next = current + delta;
+
+      if (next <= 0) {
+        delete cart[productId];
+      } else if (p.stock <= 0) {
+        delete cart[productId];
+        showToast(`${p.name} is currently out of stock.`, "error");
+      } else if (next > p.stock) {
+        cart[productId] = p.stock;
+        showToast(`Maximum available stock for ${p.name} is ${p.stock}.`, "error");
+      } else {
+        cart[productId] = next;
+      }
+
+      saveCartState();
+      renderProducts();
+      renderCart();
+      if (activeDetailProductId === productId) {
+        openProductDetailModal(productId);
+      }
+    }
+
+    function toggleCartDrawer(open) {
+      document.getElementById("cartDrawer").classList.toggle("hidden", !open);
+      if (open) {
+        hideCheckoutConflict();
+        loadDeliveryConfig();
+        renderCart();
+      }
+    }
+
+    function showCheckoutConflict(msg) {
+      document.getElementById("checkoutConflictMsg").textContent = msg;
+      document.getElementById("checkoutConflictBanner").classList.remove("hidden");
+    }
+
+    function hideCheckoutConflict() {
+      document.getElementById("checkoutConflictBanner").classList.add("hidden");
+    }
+
+    function renderCart() {
+      const container = document.getElementById("cartItemsContainer");
+      const billMini = document.getElementById("billItemsMini");
+      const entries = Object.entries(cart)
+        .map(([pid, qty]) => ({
+          product: products.find((p) => String(p.id) === String(pid)),
+          qty: Number(qty),
+        }))
+        .filter((e) => e.product && e.qty > 0);
+
+      if (entries.length === 0) {
+        container.innerHTML = `<div class="text-center text-sm text-slate-500 py-12">Your cart is empty. Add in-stock items to checkout.</div>`;
+        billMini.innerHTML = `<div class="text-slate-400">No items in cart</div>`;
+        document.getElementById("billSubtotal").textContent = "₹0.00";
+        document.getElementById("billDeliveryFee").textContent = "₹0.00";
+        document.getElementById("billGrandTotal").textContent = "₹0.00";
+        document.getElementById("freeDeliveryHint").textContent = "";
+        document.getElementById("placeOrderBtn").disabled = true;
+        return;
+      }
+
+      document.getElementById("placeOrderBtn").disabled = false;
+      let subtotal = 0;
+
+      container.innerHTML = entries
+        .map(({ product: p, qty }) => {
+          const lineTotal = p.price * qty;
+          subtotal += lineTotal;
+          return `
+            <div class="border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-2 bg-white">
+              <div class="min-w-0">
+                <div class="font-semibold text-sm text-slate-900 truncate">${esc(p.name)}</div>
+                <div class="text-xs text-slate-500">${esc(p.unit)} • ₹${p.price.toFixed(2)} each</div>
+                ${p.stock <= 5 ? `<div class="text-[11px] font-medium text-amber-700">Only ${p.stock} left — Hurry!</div>` : ""}
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <div class="flex items-center border border-slate-300 rounded-lg">
+                  <button type="button" onclick="updateCartQty(${p.id}, -1)" class="px-2 py-0.5 text-sm font-bold hover:bg-slate-100">-</button>
+                  <span class="px-2 text-xs font-semibold">${qty}</span>
+                  <button type="button" onclick="updateCartQty(${p.id}, 1)" ${qty >= p.stock ? "disabled" : ""} class="px-2 py-0.5 text-sm font-bold hover:bg-slate-100 disabled:opacity-40">+</button>
+                </div>
+                <div class="text-sm font-semibold w-16 text-right">₹${lineTotal.toFixed(2)}</div>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      billMini.innerHTML = entries
+        .map(
+          ({ product: p, qty }) =>
+            `<div class="flex justify-between gap-2"><span class="truncate">${esc(p.name)} × ${qty}</span><span class="shrink-0">₹${(p.price * qty).toFixed(2)}</span></div>`
+        )
+        .join("");
+
+      const baseFee = deliveryConfig ? deliveryConfig.base_delivery_fee : 0;
+      const threshold = deliveryConfig ? deliveryConfig.free_delivery_threshold : 0;
+      const qualifiesFree = deliveryConfig && threshold > 0 && subtotal >= threshold;
+      const fee = deliveryConfig ? (qualifiesFree ? 0 : baseFee) : 0;
+      const grandTotal = subtotal + fee;
+
+      document.getElementById("billSubtotal").textContent = `₹${subtotal.toFixed(2)}`;
+      document.getElementById("billDeliveryFee").innerHTML = !deliveryConfig
+        ? `<span class="text-slate-400">...</span>`
+        : fee === 0
+        ? `<span class="text-emerald-700 font-semibold">FREE</span>`
+        : `₹${fee.toFixed(2)}`;
+      document.getElementById("billGrandTotal").textContent = `₹${grandTotal.toFixed(2)}`;
+
+      const hint = document.getElementById("freeDeliveryHint");
+      if (!deliveryConfig) {
+        hint.textContent = "Fetching live delivery fee...";
+      } else if (fee > 0 && threshold > subtotal) {
+        const diff = threshold - subtotal;
+        hint.textContent = `Add ₹${diff.toFixed(2)} more for free delivery`;
+      } else if (fee === 0 && threshold > 0) {
+        hint.textContent = "Free delivery unlocked!";
+      } else {
+        hint.textContent = "";
+      }
+    }
+
+    async function placeOrder() {
+      hideCheckoutConflict();
+
+      if (!token) {
+        toggleCartDrawer(false);
+        openLoginModal();
+        showToast("Please login with Phone + OTP to place your order.", "info");
+        return;
+      }
+
+      if (!customer?.name || !customer?.address) {
+        toggleCartDrawer(false);
+        openProfileModal();
+        showToast("Please complete your name and delivery address first.", "info");
+        return;
+      }
+
+      const items = Object.entries(cart)
+        .map(([product_id, quantity]) => ({
+          product_id: Number(product_id),
+          quantity: Number(quantity),
+        }))
+        .filter((i) => i.quantity > 0);
+
+      if (items.length === 0) return;
+
+      const payment_method = document.querySelector('input[name="paymentMethod"]:checked')?.value || "UPI";
+      const btn = document.getElementById("placeOrderBtn");
+      btn.disabled = true;
+      btn.textContent = "Placing Order...";
+
+      try {
+        const order = await apiFetch("/api/customer/orders", {
+          method: "POST",
+          body: JSON.stringify({
+            payment_method,
+            delivery_address: customer.address,
+            latitude: customer.latitude ?? null,
+            longitude: customer.longitude ?? null,
+            items,
+          }),
+        });
+
+        cart = {};
+        saveCartState();
+        renderCart();
+        toggleCartDrawer(false);
+        showToast(`Order ${order.order_number || `#${order.id}`} placed successfully!`, "success");
+        await loadProducts();
+        switchView("orders");
+      } catch (err) {
+        if (err.status === 409) {
+          showCheckoutConflict(err.message);
+          showToast(err.message, "error");
+        } else {
+          showToast(err.message, "error");
+        }
+        await loadProducts();
+      } finally {
+        btn.disabled = Object.keys(cart).length === 0;
+        btn.textContent = "Place Order";
+      }
+    }
+
+    // ---------- Live Order Tracking & 5s Auto-Poll ----------
+    function switchView(view) {
+      currentView = view;
+      const shopView = document.getElementById("shopView");
+      const ordersView = document.getElementById("ordersView");
+      const navShop = document.getElementById("navShopBtn");
+      const navOrders = document.getElementById("navOrdersBtn");
+
+      if (view === "orders") {
+        if (!token) {
+          openLoginModal();
+          return;
+        }
+        shopView.classList.add("hidden");
+        ordersView.classList.remove("hidden");
+        navOrders.className = "px-3 py-1.5 rounded-lg text-sm font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 transition flex items-center gap-1.5";
+        navShop.className = "px-3 py-1.5 rounded-lg text-sm font-medium bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition";
+        loadOrders(true);
+      } else {
+        stopOrdersPolling();
+        ordersView.classList.add("hidden");
+        shopView.classList.remove("hidden");
+        navShop.className = "px-3 py-1.5 rounded-lg text-sm font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 transition";
+        navOrders.className = "px-3 py-1.5 rounded-lg text-sm font-medium bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition flex items-center gap-1.5";
+      }
+    }
+
+    function stopOrdersPolling() {
+      if (ordersPollTimer) {
+        clearInterval(ordersPollTimer);
+        ordersPollTimer = null;
+      }
+    }
+
+    function syncOrdersPolling(orders) {
+      const activeOrders = orders.filter((o) => o.status !== "DELIVERED" && o.status !== "CANCELLED");
+      const pill = document.getElementById("activeOrdersPill");
+      if (activeOrders.length > 0) {
+        pill.textContent = activeOrders.length;
+        pill.classList.remove("hidden");
+      } else {
+        pill.classList.add("hidden");
+      }
+
+      const pollNote = document.getElementById("ordersPollStatus");
+      if (currentView === "orders" && activeOrders.length > 0) {
+        if (!ordersPollTimer) {
+          ordersPollTimer = setInterval(() => loadOrders(false), 5000);
+        }
+        pollNote.textContent = `Live tracking active (${activeOrders.length} active order${activeOrders.length > 1 ? "s" : ""}) — refreshing every 5 seconds.`;
+      } else {
+        stopOrdersPolling();
+        pollNote.textContent = "All orders completed or cancelled. Auto-polling paused.";
+      }
+    }
+
+    async function checkActiveOrdersBadge() {
+      if (!token) return;
+      try {
+        const data = await apiFetch("/api/customer/orders");
+        const orders = Array.isArray(data) ? data : data.orders || [];
+        const activeCount = orders.filter((o) => o.status !== "DELIVERED" && o.status !== "CANCELLED").length;
+        const pill = document.getElementById("activeOrdersPill");
+        if (activeCount > 0) {
+          pill.textContent = activeCount;
+          pill.classList.remove("hidden");
+        } else {
+          pill.classList.add("hidden");
+        }
+      } catch {
+        // Silent background badge check
+      }
+    }
+
+    async function loadOrders(showErrors = true) {
+      if (!token || ordersPollingInFlight) return;
+      ordersPollingInFlight = true;
+
+      try {
+        const data = await apiFetch("/api/customer/orders");
+        const orders = Array.isArray(data) ? data : data.orders || [];
+        syncOrdersPolling(orders);
+        renderOrders(orders);
+      } catch (err) {
+        if (showErrors) showToast(err.message, "error");
+      } finally {
+        ordersPollingInFlight = false;
+      }
+    }
+
+    function formatOrderTimestamp(raw) {
+      if (!raw) return "";
+      const hasTz = /[zZ]|[+-]\d{2}:?\d{2}$/.test(raw);
+      const dt = new Date(hasTz ? raw : `${raw}Z`);
+      return Number.isNaN(dt.getTime()) ? raw : dt.toLocaleString();
+    }
+
+    function renderOrders(orders) {
+      const container = document.getElementById("ordersList");
+      if (orders.length === 0) {
+        container.innerHTML = `<div class="bg-white border border-slate-200 rounded-xl p-10 text-center text-sm text-slate-500">You have not placed any orders yet.</div>`;
+        return;
+      }
+
+      const timelineSteps = ["PLACED", "PACKED", "OUT_FOR_DELIVERY", "DELIVERED"];
+
+      container.innerHTML = orders
+        .map((o) => {
+          const canCancel = o.status === "PLACED" || o.status === "PACKED";
+          const isCancelled = o.status === "CANCELLED";
+          const currentIdx = timelineSteps.indexOf(o.status);
+
+          const timelineHtml = isCancelled
+            ? `<div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-1.5">
+                  CANCELLED • Payment: ${esc(o.payment_status || "CANCELLED")}
+                </span>
+              </div>`
+            : `<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-[11px] font-semibold">
+                ${timelineSteps
+                  .map((step, idx) => {
+                    const reached = currentIdx >= idx;
+                    const isCurrent = currentIdx === idx;
+                    return `<div class="px-2 py-2 rounded-lg border transition ${
+                      reached
+                        ? isCurrent
+                          ? "bg-emerald-600 text-white border-emerald-600 shadow-sm"
+                          : "bg-emerald-50 text-emerald-800 border-emerald-200"
+                        : "bg-slate-50 text-slate-400 border-slate-200"
+                    }">${esc(step)}</div>`;
+                  })
+                  .join("")}
+              </div>`;
+
+          const subtotal = Number(o.subtotal ?? 0);
+          const deliveryFee = Number(o.delivery_fee ?? 0);
+          const totalAmount = Number(o.total_amount ?? 0);
+
+          return `
+            <div class="bg-white border border-slate-200 rounded-xl p-4 space-y-3 shadow-sm">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <div>
+                  <div class="font-bold text-sm text-slate-900">${esc(o.order_number || `Order #${o.id}`)}</div>
+                  <div class="text-xs text-slate-500">
+                    ${esc(formatOrderTimestamp(o.created_at))} • ${esc(o.payment_method)} (${esc(o.payment_status)})
+                  </div>
+                </div>
+                <div class="flex items-center gap-2.5">
+                  <span class="font-bold text-base text-slate-900">₹${totalAmount.toFixed(2)}</span>
+                  ${
+                    !isCancelled && o.status !== "DELIVERED"
+                      ? `<button
+                          type="button"
+                          onclick="cancelOrder(${o.id})"
+                          ${canCancel ? "" : "disabled"}
+                          title="${canCancel ? "Cancel order and restore stock" : "Cannot cancel after dispatch"}"
+                          class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
+                            canCancel
+                              ? "bg-red-50 text-red-700 border-red-200 hover:bg-red-100"
+                              : "bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed"
+                          }"
+                        >
+                          Cancel Order
+                        </button>`
+                      : ""
+                  }
+                </div>
+              </div>
+
+              ${timelineHtml}
+
+              <div class="grid sm:grid-cols-2 gap-3 text-xs bg-slate-50 p-3 rounded-xl border border-slate-100">
+                <div>
+                  <div class="font-semibold text-slate-700 mb-1">Delivery Address</div>
+                  <div class="text-slate-600">${esc(o.delivery_address)}</div>
+                </div>
+                <div>
+                  <div class="font-semibold text-slate-700 mb-1">Assigned Rider</div>
+                  ${
+                    o.rider
+                      ? `<div class="text-slate-700">${esc(o.rider.name)}${o.rider.rider_code ? ` (${esc(o.rider.rider_code)})` : ""} • ${esc(o.rider.phone)}${o.rider.vehicle_number ? ` • ${esc(o.rider.vehicle_number)}` : ""}</div>`
+                      : `<div class="text-slate-400">${isCancelled ? "No rider assigned" : "Assigning delivery partner..."}</div>`
+                  }
+                </div>
+              </div>
+
+              <div class="text-xs space-y-1.5 border-t border-slate-100 pt-2.5">
+                ${(o.items || [])
+                  .map(
+                    (i) =>
+                      `<div class="flex justify-between text-slate-700">
+                        <span>${esc(i.name)} (${esc(i.unit || "")}) × ${Number(i.quantity)}</span>
+                        <span>₹${Number(i.line_total ?? 0).toFixed(2)}</span>
+                      </div>`
+                  )
+                  .join("")}
+                <div class="flex justify-between text-slate-500 pt-1.5 border-t border-slate-100">
+                  <span>Subtotal: ₹${subtotal.toFixed(2)} • Delivery: ₹${deliveryFee.toFixed(2)}</span>
+                  <span class="font-bold text-slate-900">Total: ₹${totalAmount.toFixed(2)}</span>
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    async function cancelOrder(orderId) {
+      if (!confirm("Cancel this order? Stock will be restored immediately.")) return;
+      try {
+        await apiFetch(`/api/customer/orders/${orderId}/cancel`, { method: "POST" });
+        showToast("Order cancelled and stock restored.", "info");
+        await Promise.all([loadOrders(true), loadProducts()]);
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    }
+
+    // ---------- Initialize ----------
+    syncAuthUi();
+    saveCartState();
+    refreshCatalogAndConfig();
+    restoreSession();
+  </script>
+</body>
+</html>
